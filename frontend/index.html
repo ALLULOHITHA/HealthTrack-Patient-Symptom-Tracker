@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthTrack — Patient Symptom Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/style.css" />
+  <script
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+    defer
+  ></script>
+  <script src="/script.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-name">HealthTrack</span>
+            <span class="dashboard-badge">Patient Dashboard</span>
+          </div>
+          <p class="brand-tagline">Understand your symptoms. Track your health. Stay informed.</p>
+        </div>
+      </div>
+
+      <nav class="header-nav" aria-label="Dashboard sections">
+        <a href="#overview" class="nav-link">Overview</a>
+        <a href="#log-symptom" class="nav-link">Log Symptom</a>
+        <a href="#trends" class="nav-link">30-Day Trend</a>
+        <a href="#history" class="nav-link">History</a>
+        <button type="button" id="printSummaryBtn" class="btn btn-outline btn-sm">
+          Print Summary
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Informational Notice -->
+    <div class="info-banner" role="note">
+      <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      <span>
+        <strong>Personal Tracking Tool:</strong> HealthTrack organizes your symptom records so you can review patterns and share clear timelines with your healthcare provider. It does not provide medical diagnoses or treatment advice.
+      </span>
+    </div>
+
+    <!-- Patient Identification Bar -->
+    <section class="card patient-bar" aria-label="Patient selection">
+      <div class="patient-bar-info">
+        <span class="section-eyebrow">Active Patient Profile</span>
+        <div class="patient-heading-row">
+          <h1 class="patient-heading">
+            Patient ID: <span id="activePatientBadge" class="patient-id-pill">PAT001</span>
+          </h1>
+          <span id="demoDataBadge" class="demo-badge">Demo Data &middot; Sample Records</span>
+        </div>
+      </div>
+
+      <form id="patientSwitchForm" class="patient-switch-form" novalidate>
+        <div class="patient-input-group">
+          <label for="patientSelectorInput" class="sr-only">Patient ID</label>
+          <input
+            type="text"
+            id="patientSelectorInput"
+            name="patientSelectorInput"
+            value="PAT001"
+            maxlength="64"
+            autocomplete="off"
+            placeholder="Enter Patient ID (e.g., PAT001)"
+            aria-describedby="patientSelectorHelp"
+          />
+          <button type="submit" id="loadPatientBtn" class="btn btn-secondary">
+            Load Patient
+          </button>
+        </div>
+        <span id="patientSelectorHelp" class="field-hint">
+          Allowed: letters, numbers, hyphens, and underscores (PAT001 contains Sample Records / Demo Data).
+        </span>
+      </form>
+    </section>
+
+    <!-- Global Feedback Banner -->
+    <div id="feedbackBanner" class="feedback-banner hidden" role="alert" aria-live="polite">
+      <span id="feedbackMessage"></span>
+      <button type="button" id="dismissFeedbackBtn" class="feedback-close" aria-label="Dismiss notification">
+        &times;
+      </button>
+    </div>
+
+    <!-- Summary Statistics Cards -->
+    <section id="overview" class="summary-grid" aria-label="Symptom summary metrics">
+      <article class="card summary-card">
+        <div class="summary-label">Total Symptom Entries</div>
+        <div id="statTotalEntries" class="summary-value">—</div>
+        <div class="summary-subtext">Recorded logs for this patient</div>
+      </article>
+
+      <article class="card summary-card">
+        <div class="summary-label">Average Severity</div>
+        <div id="statAverageSeverity" class="summary-value">—</div>
+        <div id="statAverageSubtext" class="summary-subtext">Scale 1 (Mild) to 10 (Severe)</div>
+      </article>
+
+      <article class="card summary-card">
+        <div class="summary-label">Highest Recorded Severity</div>
+        <div id="statHighestSeverity" class="summary-value">—</div>
+        <div id="statHighestSubtext" class="summary-subtext">Peak logged intensity</div>
+      </article>
+
+      <article class="card summary-card">
+        <div class="summary-label">Most Recent Symptom</div>
+        <div id="statRecentSymptom" class="summary-value summary-value-sm">—</div>
+        <div id="statRecentTime" class="summary-subtext">Waiting for records</div>
+      </article>
+    </section>
+
+    <!-- Workspace Grid: Add Symptom Form + 30-Day Trend Chart -->
+    <div class="dashboard-grid">
+      <!-- Add Symptom Form -->
+      <section id="log-symptom" class="card panel" aria-labelledby="formTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="formTitle" class="panel-title">Log a Symptom</h2>
+            <p class="panel-subtitle">Record what you are experiencing and rate its intensity.</p>
+          </div>
+        </div>
+
+        <form id="symptomForm" class="symptom-form" novalidate>
+          <div class="form-group">
+            <label for="formPatientId" class="form-label">Patient ID</label>
+            <input
+              type="text"
+              id="formPatientId"
+              name="patient_id"
+              class="form-control"
+              value="PAT001"
+              maxlength="64"
+              required
+              autocomplete="off"
+              placeholder="e.g., PAT001"
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="symptomDescription" class="form-label">Symptom Description</label>
+              <span id="descCharCount" class="char-counter">0 / 500</span>
+            </div>
+            <textarea
+              id="symptomDescription"
+              name="symptom_description"
+              class="form-control form-textarea"
+              rows="3"
+              maxlength="500"
+              required
+              placeholder="Describe the symptom (e.g., Tension headache behind eyes, mild dizziness)"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <span id="severityLabel" class="form-label">Severity Level (1–10)</span>
+              <span id="severityCategoryBadge" class="severity-badge severity-moderate">
+                5 — Moderate
+              </span>
+            </div>
+
+            <div class="severity-buttons" role="radiogroup" aria-labelledby="severityLabel">
+              <button type="button" class="severity-pill" role="radio" data-severity="1" aria-checked="false">1</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="2" aria-checked="false">2</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="3" aria-checked="false">3</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="4" aria-checked="false">4</button>
+              <button type="button" class="severity-pill active" role="radio" data-severity="5" aria-checked="true">5</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="6" aria-checked="false">6</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="7" aria-checked="false">7</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="8" aria-checked="false">8</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="9" aria-checked="false">9</button>
+              <button type="button" class="severity-pill" role="radio" data-severity="10" aria-checked="false">10</button>
+            </div>
+
+            <div class="severity-legend" aria-label="Severity level guide">
+              <span><strong>1–3:</strong> Mild</span>
+              <span><strong>4–6:</strong> Moderate</span>
+              <span><strong>7–8:</strong> High</span>
+              <span><strong>9–10:</strong> Severe</span>
+            </div>
+            <p class="field-hint">
+              Descriptive UI labels only — not a clinical assessment.
+            </p>
+          </div>
+
+          <div id="formError" class="inline-error hidden" role="alert"></div>
+
+          <button type="submit" id="submitSymptomBtn" class="btn btn-primary btn-block">
+            Log Symptom
+          </button>
+        </form>
+      </section>
+
+      <!-- 30-Day Severity Trend Chart -->
+      <section id="trends" class="card panel" aria-labelledby="chartTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="chartTitle" class="panel-title">30-Day Severity Trend</h2>
+            <p class="panel-subtitle">Daily average symptom severity over the last 30 days (UTC).</p>
+          </div>
+          <span class="chart-window-pill">Last 30 Days</span>
+        </div>
+
+        <div id="chartLoadingState" class="state-box hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Loading 30-day severity trend...</p>
+        </div>
+
+        <div id="chartErrorState" class="state-box state-error hidden" role="alert">
+          <p id="chartErrorText">Unable to load severity trend data.</p>
+          <button type="button" id="retryChartBtn" class="btn btn-outline btn-sm">Retry</button>
+        </div>
+
+        <div id="chartEmptyState" class="state-box hidden">
+          <p class="empty-title">No trend data available yet</p>
+          <p class="empty-subtitle">
+            Log symptoms for this patient to visualize daily average severity across the last 30 days.
+          </p>
+        </div>
+
+        <div id="chartCanvasWrapper" class="chart-wrapper">
+          <canvas id="severityTrendChart" aria-label="30-day average symptom severity line chart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- Chronological Symptom History Table -->
+    <section id="history" class="card panel history-panel" aria-labelledby="historyTitle">
+      <div class="panel-header history-header">
+        <div>
+          <h2 id="historyTitle" class="panel-title">Symptom History</h2>
+          <p class="panel-subtitle">
+            Complete chronological log (oldest entries first, newest entries at the bottom).
+          </p>
+        </div>
+        <div class="history-meta">
+          <span id="historyCountBadge" class="count-pill">0 records</span>
+          <button type="button" id="refreshBtn" class="btn btn-outline btn-sm">Refresh</button>
+        </div>
+      </div>
+
+      <div id="historyLoadingState" class="state-box hidden">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading symptom history...</p>
+      </div>
+
+      <div id="historyErrorState" class="state-box state-error hidden" role="alert">
+        <p id="historyErrorText">Unable to load symptom history.</p>
+        <button type="button" id="retryHistoryBtn" class="btn btn-outline btn-sm">Retry</button>
+      </div>
+
+      <div id="historyEmptyState" class="state-box hidden">
+        <p class="empty-title">No symptoms recorded for this patient</p>
+        <p class="empty-subtitle">
+          Use the "Log a Symptom" form above to record the first entry for this Patient ID.
+        </p>
+      </div>
+
+      <div id="historyTableWrapper" class="table-responsive hidden">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th scope="col">Record ID</th>
+              <th scope="col">Symptom Description</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Date (UTC)</th>
+              <th scope="col">Time (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span>HealthTrack &mdash; Patient Symptom Tracker</span>
+      <span>For personal symptom tracking and provider communication only.</span>
+    </div>
+  </footer>
+</body>
+</html>
